@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Produção Semanal</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#e8a33d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Produção" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --bg: #1c1c1a;
+    --panel: #262420;
+    --panel-raised: #2e2c26;
+    --line: #3a3730;
+    --amber: #e8a33d;
+    --amber-dim: #6b4f24;
+    --ink: #f0ede4;
+    --ink-dim: #8a8678;
+    --olive: #7a9b5c;
+    --olive-dim: #3d4a32;
+  }
+  *,*::before,*::after{ margin:0; padding:0; box-sizing:border-box; }
+  html{ -webkit-text-size-adjust:100%; }
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(240,237,228,0.035) 1px, transparent 0);
+    background-size: 22px 22px;
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  .num{ font-family:'Bebas Neue', 'Inter', sans-serif; letter-spacing: 0.5px; }
+
+  /* ───────── HEADER ───────── */
+  header{
+    padding: 22px 18px 18px;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    background: rgba(28,28,26,0.96);
+    backdrop-filter: blur(6px);
+    z-index: 30;
+  }
+  .header-row{ display:flex; align-items:center; justify-content:space-between; max-width: 640px; margin: 0 auto; }
+  .install-btn{
+    display:none;
+    align-items:center;
+    gap: 6px;
+    background: var(--amber);
+    color: #1c1c1a;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .install-btn:hover{ opacity: 0.85; transform: translateY(-1px); }
+  .install-btn.visible{ display: flex; }
+  .brand{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--ink);
+  }
+  .brand span{ color: var(--amber); }
+  .brand-tag{ font-size: 11px; color: var(--ink-dim); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+
+  .container{ max-width: 640px; margin: 0 auto; padding: 0 18px; }
+
+  /* ───────── TODAY CARD ───────── */
+  .today-card{
+    margin-top: 22px;
+    background: linear-gradient(165deg, var(--panel-raised), var(--panel));
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 20px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .today-card::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:3px;
+    background: linear-gradient(90deg, var(--amber), transparent);
+  }
+  .today-label{
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--amber);
+    font-weight: 700;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .today-date{ color: var(--ink-dim); font-weight: 500; letter-spacing: 0.5px; }
+
+  .counters{ display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .counter{
+    background: rgba(0,0,0,0.18);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 14px;
+    text-align: center;
+  }
+  .counter-label{ font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+  .counter-value{ font-size: 52px; line-height: 1; color: var(--ink); margin: 8px 0; }
+  .counter.cadeiras .counter-value{ color: var(--amber); }
+  .counter.centos .counter-value{ color: var(--olive); }
+  .counter-sub{ font-size: 12px; color: var(--ink-dim); }
+
+  .stepper{ display:flex; align-items:center; justify-content:center; gap: 10px; margin-top: 10px; }
+  .step-btn{
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel-raised);
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 700;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    user-select: none;
+  }
+  .step-btn:active{ transform: scale(0.93); }
+  .counter.cadeiras .step-btn:hover{ border-color: var(--amber); background: var(--amber-dim); }
+  .counter.centos .step-btn:hover{ border-color: var(--olive); background: var(--olive-dim); }
+  .step-input{
+    width: 56px;
+    text-align:center;
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+  }
+
+  /* ───────── PROGRESS TO NEXT CENTO ───────── */
+  .progress-block{ margin-top: 18px; }
+  .progress-top{ display:flex; justify-content: space-between; align-items:baseline; margin-bottom: 7px; }
+  .progress-top .label{ font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; }
+  .progress-top .value{ font-size: 12px; color: var(--amber); font-weight: 700; }
+  .progress-track{
+    height: 8px;
+    background: rgba(0,0,0,0.25);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .progress-fill{
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber-dim), var(--amber));
+    border-radius: 6px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+  .progress-fill.complete{ background: linear-gradient(90deg, var(--olive-dim), var(--olive)); }
+
+  .today-total{
+    margin-top: 18px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top: 16px;
+    border-top: 1px dashed var(--line);
+  }
+  .today-total .label{ font-size: 12px; color: var(--ink-dim); text-transform:uppercase; letter-spacing: 1px; font-weight:700; }
+  .today-total .value{ font-size: 30px; color: var(--ink); }
+  .today-total .value span{ font-size: 16px; color: var(--ink-dim); font-family:'Inter',sans-serif; font-weight:600; }
+
+  /* ───────── WEEK SECTION ───────── */
+  .week-section{ margin-top: 28px; }
+  .week-head{ display:flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .week-title{ font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-dim); font-weight: 700; }
+  .week-nav{ display:flex; gap: 6px; }
+  .week-nav button{
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink-dim);
+    cursor: pointer;
+    font-size: 14px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .week-nav button:hover{ color: var(--amber); border-color: var(--amber); }
+  .week-nav button:disabled{ opacity: 0.3; cursor: default; }
+  .week-nav button:disabled:hover{ color: var(--ink-dim); border-color: var(--line); }
+  .week-range{ font-size: 13px; color: var(--ink-dim); margin-bottom: 14px; }
+
+  .day-row{
+    display:grid;
+    grid-template-columns: 46px 1fr auto auto;
+    align-items:center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 6px;
+  }
+  .day-row.is-today{ border-color: var(--amber); background: linear-gradient(165deg, rgba(232,163,61,0.08), var(--panel)); }
+  .day-row.is-empty{ opacity: 0.4; }
+  .day-tag{
+    font-family:'Bebas Neue', sans-serif;
+    font-size: 15px;
+    color: var(--ink-dim);
+    letter-spacing: 1px;
+    text-align: center;
+  }
+  .day-row.is-today .day-tag{ color: var(--amber); }
+  .day-name{ font-size: 13px; color: var(--ink-dim); }
+  .day-row.is-today .day-name{ color: var(--ink); font-weight: 600; }
+  .day-counts{ font-size: 13px; color: var(--ink-dim); text-align: right; white-space: nowrap; }
+  .day-counts b{ color: var(--ink); font-weight: 700; }
+  .day-value{ font-size: 15px; font-weight: 800; color: var(--olive); text-align: right; min-width: 64px; }
+
+  /* ───────── WEEK TOTAL ───────── */
+  .week-total{
+    margin-top: 14px;
+    background: linear-gradient(165deg, var(--panel-raised), var(--panel));
+    border: 1px solid var(--olive-dim);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .week-total-row{ display:flex; justify-content: space-between; align-items:center; }
+  .week-total-row + .week-total-row{ margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .week-total-label{ font-size: 12px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  .week-total-value{ font-size: 22px; color: var(--ink); }
+  .week-total-final{ }
+  .week-total-final .week-total-label{ color: var(--olive); }
+  .week-total-final .week-total-value{ font-size: 36px; color: var(--olive); }
+
+  /* ───────── FOOTER NOTE ───────── */
+  /* ───────── ACUMULADO CARD ───────── */
+  .acum-card{
+    margin-top: 12px;
+    background: linear-gradient(165deg, rgba(122,155,92,0.12), var(--panel));
+    border: 1px solid var(--olive-dim);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .acum-label{ font-size: 11px; color: var(--olive); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
+  .acum-row{ display:flex; align-items:flex-end; justify-content:space-between; gap: 12px; }
+  .acum-stat-label{ font-size: 10px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .acum-stat-value{ font-size: 26px; color: var(--ink); margin-top: 2px; }
+  .acum-total{ font-size: 34px; color: var(--olive); }
+
+  /* ───────── QUINZENA PAGA BUTTON ───────── */
+  .pay-block{ margin-top: 28px; }
+  .pay-btn{
+    width: 100%;
+    background: linear-gradient(165deg, var(--amber), #c8842a);
+    color: #1c1c1a;
+    border: none;
+    border-radius: 14px;
+    padding: 18px 20px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center; gap: 10px;
+    transition: transform 0.12s, box-shadow 0.2s;
+    box-shadow: 0 4px 14px rgba(232,163,61,0.18);
+  }
+  .pay-btn:hover{ transform: translateY(-1px); box-shadow: 0 6px 18px rgba(232,163,61,0.28); }
+  .pay-btn:active{ transform: translateY(0); }
+  .pay-btn-sub{
+    text-align:center;
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ───────── PAID HISTORY ───────── */
+  .history-section{ margin-top: 30px; }
+  .history-title{ font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-dim); font-weight: 700; margin-bottom: 12px; }
+  .history-empty{
+    text-align:center;
+    padding: 28px 16px;
+    color: var(--ink-dim);
+    font-size: 13px;
+    background: var(--panel);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+  }
+  .history-card{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--olive);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+  }
+  .history-top{ display:flex; justify-content: space-between; align-items: baseline; }
+  .history-period{ font-size: 13px; color: var(--ink); font-weight: 700; }
+  .history-date{ font-size: 11px; color: var(--ink-dim); }
+  .history-stats{ display:flex; gap: 18px; margin-top: 10px; }
+  .history-stat{ }
+  .history-stat-label{ font-size: 10px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .history-stat-value{ font-size: 18px; color: var(--ink); font-weight: 700; margin-top: 2px; }
+  .history-total{ font-size: 22px; color: var(--olive); font-weight: 800; }
+  .history-bottom{ display:flex; justify-content:space-between; align-items:flex-end; margin-top: 10px; }
+
+  .rate-note{
+    text-align:center;
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 22px;
+    letter-spacing: 0.5px;
+  }
+  .rate-note b{ color: var(--ink); }
+
+  ::-webkit-scrollbar{ width: 6px; }
+  ::-webkit-scrollbar-thumb{ background: var(--amber-dim); border-radius: 3px; }
+
+  @media (max-width: 380px){
+    .counter-value{ font-size: 44px; }
+    .day-row{ grid-template-columns: 38px 1fr auto; }
+    .day-counts{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div>
+      <div class="brand">Produ<span>ção</span></div>
+      <div class="brand-tag">Cadeiras &amp; Centos</div>
+    </div>
+    <button id="btn-instalar" class="install-btn">
+      <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+      Instalar
+    </button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- HOJE -->
+  <div class="today-card">
+    <div class="today-label">
+      <span>Hoje</span>
+      <span class="today-date" id="data-hoje"></span>
+    </div>
+
+    <div class="counters">
+      <div class="counter cadeiras">
+        <div class="counter-label">Cadeiras</div>
+        <div class="counter-value num" id="val-cadeiras">0</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="ajustar('cadeiras', -1)">−</button>
+          <input class="step-input num" id="input-cadeiras" type="number" inputmode="numeric" value="0" onchange="setValor('cadeiras', this.value)" />
+          <button class="step-btn" onclick="ajustar('cadeiras', 1)">+</button>
+        </div>
+      </div>
+
+      <div class="counter centos">
+        <div class="counter-label">Centos</div>
+        <div class="counter-value num" id="val-centos">0</div>
+        <div class="stepper">
+          <button class="step-btn" onclick="ajustar('centos', -1)">−</button>
+          <input class="step-input num" id="input-centos" type="number" inputmode="numeric" value="0" onchange="setValor('centos', this.value)" />
+          <button class="step-btn" onclick="ajustar('centos', 1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-block">
+      <div class="progress-top">
+        <span class="label">Próximo cento</span>
+        <span class="value" id="progress-text">faltam 4 cadeiras</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="today-total">
+      <span class="label">Total de hoje</span>
+      <span class="value num" id="total-hoje">R$ 0<span>,00</span></span>
+    </div>
+  </div>
+
+  <!-- SEMANA -->
+  <div class="week-section">
+    <div class="week-head">
+      <span class="week-title">Semana</span>
+      <div class="week-nav">
+        <button id="btn-prev" onclick="mudarSemana(-1)">‹</button>
+        <button id="btn-next" onclick="mudarSemana(1)">›</button>
+      </div>
+    </div>
+    <div class="week-range" id="week-range"></div>
+
+    <div id="dias-lista"></div>
+
+    <div class="week-total">
+      <div class="week-total-row">
+        <span class="week-total-label">Cadeiras esta semana</span>
+        <span class="week-total-value num" id="week-cadeiras">0</span>
+      </div>
+      <div class="week-total-row">
+        <span class="week-total-label">Centos esta semana</span>
+        <span class="week-total-value num" id="week-centos">0</span>
+      </div>
+      <div class="week-total-row">
+        <span class="week-total-label">Esta semana</span>
+        <span class="week-total-value num" id="week-valor">R$ 0,00</span>
+      </div>
+    </div>
+
+    <!-- ACUMULADO DESDE ÚLTIMO PAGAMENTO -->
+    <div class="acum-card">
+      <div class="acum-label">💰 Acumulado desde último pagamento</div>
+      <div class="acum-row">
+        <div class="acum-stat">
+          <div class="acum-stat-label">Cadeiras</div>
+          <div class="acum-stat-value num" id="acum-cadeiras">0</div>
+        </div>
+        <div class="acum-stat">
+          <div class="acum-stat-label">Centos</div>
+          <div class="acum-stat-value num" id="acum-centos">0</div>
+        </div>
+        <div class="acum-total num" id="acum-valor">R$ 0,00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rate-note">Cadeira <b>R$ 9,00</b> &nbsp;·&nbsp; Cento <b>R$ 5,00</b> &nbsp;·&nbsp; Semana de <b>segunda a sábado</b></div>
+
+  <!-- BOTÃO QUINZENA PAGA -->
+  <div class="pay-block">
+    <button class="pay-btn" onclick="confirmarQuinzenaPaga()">💰 Quinzena Paga</button>
+    <div class="pay-btn-sub" id="pay-btn-sub"></div>
+  </div>
+
+  <!-- HISTÓRICO DE QUINZENAS PAGAS -->
+  <div class="history-section">
+    <div class="history-title">Quinzenas Pagas</div>
+    <div id="historico-lista"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  PWA INSTALL
+// ═══════════════════════════════════════════
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btn-instalar').classList.add('visible');
+});
+
+document.getElementById('btn-instalar').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('btn-instalar').classList.remove('visible');
+  }
+  deferredPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('btn-instalar').classList.remove('visible');
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ═══════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════
+const PRECO_CADEIRA = 9;
+const PRECO_CENTO = 5;
+const CADEIRAS_POR_CENTO = 4;
+const DIAS_SEMANA = ['Seg','Ter','Qua','Qui','Sex','Sáb']; // segunda a sábado (sem domingo)
+const DIAS_SEMANA_FULL = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+let registros = {}; // { 'YYYY-MM-DD': { cadeiras: n, centos: n } }
+let pagamentos = []; // [{ inicio: 'YYYY-MM-DD', fim: 'YYYY-MM-DD', dataPagamento: ISOString, cadeiras, centos, valor }]
+let offsetSemana = 0; // 0 = semana atual, -1 = anterior, etc.
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+function salvar(){ localStorage.setItem('producao-registros', JSON.stringify(registros)); }
+function carregar(){
+  const d = localStorage.getItem('producao-registros');
+  if (d) registros = JSON.parse(d);
+}
+function salvarPagamentos(){ localStorage.setItem('producao-pagamentos', JSON.stringify(pagamentos)); }
+function carregarPagamentos(){
+  const d = localStorage.getItem('producao-pagamentos');
+  if (d) pagamentos = JSON.parse(d);
+}
+
+// ═══════════════════════════════════════════
+//  DATE HELPERS
+// ═══════════════════════════════════════════
+function chaveData(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,'0');
+  const d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+
+// Retorna a segunda-feira da semana de "date"
+function segundaDaSemana(date){
+  const d = new Date(date);
+  const dia = d.getDay(); // 0=domingo,1=segunda,...6=sabado
+  const diff = dia === 0 ? -6 : 1 - dia; // se domingo, volta 6 dias; senão volta até segunda
+  d.setDate(d.getDate() + diff);
+  d.setHours(0,0,0,0);
+  return d;
+}
+
+function formatarDiaMes(date){
+  return `${String(date.getDate()).padStart(2,'0')}/${String(date.getMonth()+1).padStart(2,'0')}`;
+}
+
+function hojeChave(){ return chaveData(new Date()); }
+
+function getRegistro(chave){
+  return registros[chave] || { cadeiras: 0, centos: 0 };
+}
+
+function setRegistro(chave, dados){
+  registros[chave] = dados;
+  salvar();
+}
+
+// ═══════════════════════════════════════════
+//  TODAY CARD
+// ═══════════════════════════════════════════
+function ajustar(tipo, delta){
+  const chave = hojeChave();
+  const reg = getRegistro(chave);
+  reg[tipo] = Math.max(0, (reg[tipo] || 0) + delta);
+  setRegistro(chave, reg);
+  renderHoje();
+  renderSemana();
+  renderPaySub();
+  renderAcumulado();
+}
+
+function setValor(tipo, valor){
+  const n = Math.max(0, parseInt(valor) || 0);
+  const chave = hojeChave();
+  const reg = getRegistro(chave);
+  reg[tipo] = n;
+  setRegistro(chave, reg);
+  renderHoje();
+  renderSemana();
+  renderPaySub();
+  renderAcumulado();
+}
+
+function renderHoje(){
+  const reg = getRegistro(hojeChave());
+  const cadeiras = reg.cadeiras || 0;
+  const centos = reg.centos || 0;
+
+  document.getElementById('val-cadeiras').textContent = cadeiras;
+  document.getElementById('val-centos').textContent = centos;
+  document.getElementById('input-cadeiras').value = cadeiras;
+  document.getElementById('input-centos').value = centos;
+
+  const total = cadeiras * PRECO_CADEIRA + centos * PRECO_CENTO;
+  const [inteiro, centavos] = total.toFixed(2).split('.');
+  document.getElementById('total-hoje').innerHTML = `R$ ${inteiro}<span>,${centavos}</span>`;
+
+  // Progresso para o próximo cento
+  const restoCadeiras = cadeiras % CADEIRAS_POR_CENTO;
+  const faltam = restoCadeiras === 0 ? CADEIRAS_POR_CENTO : CADEIRAS_POR_CENTO - restoCadeiras;
+  const pct = (restoCadeiras / CADEIRAS_POR_CENTO) * 100;
+  const fill = document.getElementById('progress-fill');
+  const text = document.getElementById('progress-text');
+
+  if (cadeiras === 0) {
+    fill.style.width = '0%';
+    fill.classList.remove('complete');
+    text.textContent = `faltam ${CADEIRAS_POR_CENTO} cadeiras`;
+  } else if (restoCadeiras === 0) {
+    fill.style.width = '100%';
+    fill.classList.add('complete');
+    text.textContent = `cento completo!`;
+  } else {
+    fill.style.width = pct + '%';
+    fill.classList.remove('complete');
+    text.textContent = `faltam ${faltam} cadeira${faltam !== 1 ? 's' : ''}`;
+  }
+
+  // Data de hoje formatada
+  const hoje = new Date();
+  const opts = { weekday: 'long', day: '2-digit', month: 'long' };
+  document.getElementById('data-hoje').textContent = hoje.toLocaleDateString('pt-BR', opts);
+}
+
+// ═══════════════════════════════════════════
+//  WEEK SECTION
+// ═══════════════════════════════════════════
+function renderSemana(){
+  const hoje = new Date();
+  const segundaAtual = segundaDaSemana(hoje);
+  const segundaAlvo = new Date(segundaAtual);
+  segundaAlvo.setDate(segundaAlvo.getDate() + offsetSemana * 7);
+
+  // Gera os 6 dias (segunda a sábado)
+  const dias = [];
+  for (let i = 0; i < 6; i++){
+    const d = new Date(segundaAlvo);
+    d.setDate(d.getDate() + i);
+    dias.push(d);
+  }
+
+  const inicio = dias[0];
+  const fim = dias[5];
+  document.getElementById('week-range').textContent =
+    `${formatarDiaMes(inicio)} — ${formatarDiaMes(fim)}` + (offsetSemana === 0 ? ' · semana atual' : '');
+
+  // Trava navegação futura
+  document.getElementById('btn-next').disabled = offsetSemana >= 0;
+
+  let totalCadeiras = 0, totalCentos = 0;
+  const hojeChaveStr = hojeChave();
+
+  const html = dias.map((d, i) => {
+    const chave = chaveData(d);
+    const reg = getRegistro(chave);
+    const cadeiras = reg.cadeiras || 0;
+    const centos = reg.centos || 0;
+    totalCadeiras += cadeiras;
+    totalCentos += centos;
+    const valor = cadeiras * PRECO_CADEIRA + centos * PRECO_CENTO;
+    const isToday = chave === hojeChaveStr;
+    const isEmpty = cadeiras === 0 && centos === 0;
+
+    return `<div class="day-row ${isToday ? 'is-today' : ''} ${isEmpty ? 'is-empty' : ''}">
+      <div class="day-tag num">${formatarDiaMes(d)}</div>
+      <div class="day-name">${DIAS_SEMANA_FULL[i]}</div>
+      <div class="day-counts">${cadeiras} cad · <b>${centos}</b> cent</div>
+      <div class="day-value num">R$ ${valor.toFixed(2).replace('.',',')}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('dias-lista').innerHTML = html;
+
+  const valorTotal = totalCadeiras * PRECO_CADEIRA + totalCentos * PRECO_CENTO;
+  document.getElementById('week-cadeiras').textContent = totalCadeiras;
+  document.getElementById('week-centos').textContent = totalCentos;
+  document.getElementById('week-valor').textContent = 'R$ ' + valorTotal.toFixed(2).replace('.',',');
+}
+
+function mudarSemana(delta){
+  if (offsetSemana + delta > 0) return;
+  offsetSemana += delta;
+  renderSemana();
+}
+
+// ═══════════════════════════════════════════
+//  ACUMULADO DESDE ÚLTIMO PAGAMENTO
+// ═══════════════════════════════════════════
+function renderAcumulado(){
+  const periodo = calcularPeriodoAberto();
+  document.getElementById('acum-cadeiras').textContent = periodo.cadeiras;
+  document.getElementById('acum-centos').textContent = periodo.centos;
+  document.getElementById('acum-valor').textContent = 'R$ ' + periodo.valor.toFixed(2).replace('.', ',');
+}
+
+// ═══════════════════════════════════════════
+//  QUINZENA PAGA
+// ═══════════════════════════════════════════
+
+// Data do dia seguinte ao último corte (ou desde sempre, se nunca pagou)
+function dataInicioPeriodoAberto(){
+  if (pagamentos.length === 0) return null; // sem limite inferior
+  const ultimo = pagamentos[pagamentos.length - 1];
+  const d = new Date(ultimo.fim + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  return chaveData(d);
+}
+
+// Soma tudo que está em "registros" desde o início do período aberto até hoje (inclusive)
+function calcularPeriodoAberto(){
+  const inicioChave = dataInicioPeriodoAberto();
+  const fimChave = hojeChave();
+  let cadeiras = 0, centos = 0, primeiraData = null, temLancamento = false;
+
+  Object.keys(registros).forEach(chave => {
+    if (inicioChave && chave < inicioChave) return;
+    if (chave > fimChave) return;
+    const reg = registros[chave];
+    if ((reg.cadeiras || 0) === 0 && (reg.centos || 0) === 0) return;
+    cadeiras += reg.cadeiras || 0;
+    centos += reg.centos || 0;
+    temLancamento = true;
+    if (!primeiraData || chave < primeiraData) primeiraData = chave;
+  });
+
+  return {
+    inicio: primeiraData || inicioChave || fimChave,
+    fim: fimChave,
+    cadeiras,
+    centos,
+    valor: cadeiras * PRECO_CADEIRA + centos * PRECO_CENTO,
+    temLancamento
+  };
+}
+
+function confirmarQuinzenaPaga(){
+  const periodo = calcularPeriodoAberto();
+  if (!periodo.temLancamento) {
+    alert('Não há produção lançada para marcar como paga ainda.');
+    return;
+  }
+  const valorFmt = periodo.valor.toFixed(2).replace('.', ',');
+  const ok = confirm(
+    `Marcar como paga a produção de ${formatarDataLonga(periodo.inicio)} até ${formatarDataLonga(periodo.fim)}?\n\n` +
+    `${periodo.cadeiras} cadeiras · ${periodo.centos} centos\nTotal: R$ ${valorFmt}\n\n` +
+    `Essa ação não pode ser desfeita.`
+  );
+  if (!ok) return;
+
+  pagamentos.push({
+    inicio: periodo.inicio,
+    fim: periodo.fim,
+    dataPagamento: new Date().toISOString(),
+    cadeiras: periodo.cadeiras,
+    centos: periodo.centos,
+    valor: periodo.valor
+  });
+  salvarPagamentos();
+  renderHistorico();
+  renderPaySub();
+  renderAcumulado();
+}
+
+function formatarDataLonga(chave){
+  const [y,m,d] = chave.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function renderPaySub(){
+  const periodo = calcularPeriodoAberto();
+  const sub = document.getElementById('pay-btn-sub');
+  if (!periodo.temLancamento) {
+    sub.textContent = 'Nenhuma produção pendente de pagamento';
+  } else {
+    const valorFmt = periodo.valor.toFixed(2).replace('.', ',');
+    sub.textContent = `Em aberto: ${formatarDataLonga(periodo.inicio)} → hoje · R$ ${valorFmt}`;
+  }
+}
+
+function renderHistorico(){
+  const container = document.getElementById('historico-lista');
+  if (pagamentos.length === 0) {
+    container.innerHTML = `<div class="history-empty">Nenhuma quinzena paga ainda.<br>Quando clicar em "Quinzena Paga", o período aparecerá aqui.</div>`;
+    return;
+  }
+  const ordenado = [...pagamentos].reverse();
+  container.innerHTML = ordenado.map(p => {
+    const valorFmt = p.valor.toFixed(2).replace('.', ',');
+    const dataPg = new Date(p.dataPagamento).toLocaleDateString('pt-BR');
+    return `<div class="history-card">
+      <div class="history-top">
+        <span class="history-period">${formatarDataLonga(p.inicio)} → ${formatarDataLonga(p.fim)}</span>
+        <span class="history-date">pago em ${dataPg}</span>
+      </div>
+      <div class="history-bottom">
+        <div class="history-stats">
+          <div class="history-stat">
+            <div class="history-stat-label">Cadeiras</div>
+            <div class="history-stat-value num">${p.cadeiras}</div>
+          </div>
+          <div class="history-stat">
+            <div class="history-stat-label">Centos</div>
+            <div class="history-stat-value num">${p.centos}</div>
+          </div>
+        </div>
+        <div class="history-total num">R$ ${valorFmt}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+carregar();
+carregarPagamentos();
+renderHoje();
+renderSemana();
+renderHistorico();
+renderPaySub();
+renderAcumulado();
+</script>
+</body>
+</html>
